@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # Ganache service - simplest option
+  ganache:
+    image: trufflesuite/ganache:latest
+    ports:
+      - "8545:8545"
+    command: >
+      ganache
+      --host 0.0.0.0
+      --port 8545
+      --networkId 2025
+      --chainId 2025
+      --accounts 10
+      --defaultBalanceEther 1000
+      --gasPrice 1
+      --gasLimit 8000000
+      --blockTime 1
+      --deterministic
+      --mnemonic "test test test test test test test test test test test junk"
+    volumes:
+      - ganache_data:/app/db
+    networks:
+      - blockchain_network
+
+  # Geth service - more production-like
+  geth:
+    image: ethereum/client-go:latest
+    ports:
+      - "8546:8545"
+      - "8547:8546"
+      - "30303:30303"
+    volumes:
+      - ./genesis.json:/genesis.json
+      - geth_data:/root/.ethereum
+    command: >
+      sh -c "
+      geth init /genesis.json &&
+      geth --networkid 2025
+           --http
+           --http.addr 0.0.0.0
+           --http.port 8545
+           --http.api eth,net,web3,personal,miner
+           --http.corsdomain '*'
+           --ws
+           --ws.addr 0.0.0.0
+           --ws.port 8546
+           --ws.api eth,net,web3,personal,miner
+           --ws.origins '*'
+           --nodiscover
+           --maxpeers 0
+           --mine
+           --miner.threads 1
+           --allow-insecure-unlock
+      "
+    networks:
+      - blockchain_network
+
+volumes:
+  ganache_data:
+  geth_data:
+
+networks:
+  blockchain_network:
+    driver: bridge
